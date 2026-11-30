@@ -83,6 +83,17 @@ jobs:
           sudo install -m 0755 sealos /usr/local/bin/sealos
           sealos version
 
+      - name: Prepare component
+        env:
+          RECIPE: applications/${{ inputs.component }}
+          VERSION: ${{ inputs.version }}
+          ARCH: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+          if [[ -f "${RECIPE}/prepare.sh" ]]; then
+            bash "${RECIPE}/prepare.sh" "${ARCH}"
+          fi
+
       - name: Build cluster image
         env:
           RECIPE: applications/${{ inputs.component }}

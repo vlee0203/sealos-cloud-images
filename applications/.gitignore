@@ -5,5 +5,8 @@ registry/
 *.tar.gz
 *.tgz
 
+# 构建前下载的 kbcli 等二进制，由 prepare.sh 生成
+opt/
+
 # 系统文件
 .DS_Store
