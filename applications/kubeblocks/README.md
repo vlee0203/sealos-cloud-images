@@ -10,32 +10,42 @@ Sealos Cloud 的数据库 operator，安装 KubeBlocks 1.0.2。
 
 | 文件 | |
 | --- | --- |
-| `Kubefile` | 镜像构建文件 |
+| `Kubefile` | 集群镜像构建文件 |
+| `Dockerfile.charts` | addon charts 数据镜像（`kubeblocks-charts:1.0.2-addons`） |
 | `charts/` | KubeBlocks helm chart 与 `kubeblocks_crds.yaml` |
 | `addons/` | 官方 charts 镜像之外的 addon CR：`milvus`、`clickhouse` |
 | `install.sh` | 运行期 CMD：apply CRD、helm 安装 KubeBlocks、apply 额外 addon、把 kbcli 复制到 `/usr/bin` |
-| `prepare.sh` | 构建前准备：按架构下载对应版本的 kbcli |
-| `images/shim/kubeblocksImages` | 构建时需要额外拉取的镜像 |
+| `prepare.sh` | 构建前准备：下载 kbcli、下载/裁剪/打包 addon chart、生成 addon shim |
+| `trim.py` | 裁剪 addon chart 的版本列表 |
+| `SHA256SUMS` | 官方 addon chart 校验和 |
+| `charts-tgz/` | `prepare.sh` 生成的裁剪后 chart（gitignored） |
+| `images/shim/kubeblocksImages` | charts 镜像与 datasafed |
+| `images/shim/kubeblocksAddonImages` | `prepare.sh` 生成的 52 个 addon 镜像（gitignored） |
 | `README.md` | 本文件 |
 
 ## 构建
 
-构建顺序：
+只有一个应用目录和一个 workflow：
 
-1. `applications/kubeblocks-charts/` → `kubeblocks-charts:1.0.2-addons`
-   （Addon Controller 安装 chart 时用）
-2. `applications/kubeblocks-addons/` → `kubeblocks-addons:v1.0.2`
-   （缓存 addon 数据库镜像，生成 `registry/`）
-3. 本目录 → `kubeblocks:v1.0.2`（`COPY --from` 合并第 2 步的 registry）
+1. `prepare.sh` 下载 addon chart、裁剪版本，生成 `charts-tgz/` 和
+   `images/shim/kubeblocksAddonImages`；
+2. `Dockerfile.charts` 构建 `kubeblocks-charts:1.0.2-addons`
+   （Addon Controller 安装 chart 时用的数据镜像）；
+3. `sealos build` 用两个 shim 直接构建 `kubeblocks:v1.0.2`，不再有中间
+   `kubeblocks-addons` 镜像。
 
 ```bash
 VERSION=v1.0.2 bash prepare.sh amd64
+docker buildx build -f Dockerfile.charts \
+  -t ghcr.io/vlee0203/sealos-cloud-images/kubeblocks-charts:1.0.2-addons \
+  --push .
 sudo sealos build --isolation=chroot \
   -t ghcr.io/vlee0203/sealos-cloud-images/kubeblocks:v1.0.2-amd64 \
   --platform linux/amd64 -f Kubefile .
 ```
 
-或 GitHub Actions：`Build Component Cluster Image`，component=kubeblocks，version=v1.0.2。
+或 GitHub Actions：`Build KubeBlocks Cluster Image`。workflow 内先构建 charts
+镜像，再并行构建 amd64/arm64 集群镜像。
 
 ## 运行
 
@@ -45,15 +55,12 @@ sealos run ghcr.io/vlee0203/sealos-cloud-images/kubeblocks:v1.0.2
 
 ## Addon 镜像
 
-和 `labring/sealos` 的 `deploy/base/kubeblocks` 一样，用 `COPY --from` 合并
-addon 镜像的 `registry/`，不在 `images/shim` 里手动列数据库镜像：
+`prepare.sh` 把裁剪后的 chart 渲染成临时 manifests，提取出 52 个镜像引用到
+`images/shim/kubeblocksAddonImages`，`sealos build` 按 shim 直接缓存进
+`registry/`。`kubeblocks-charts` 镜像只负责 Addon Controller 安装 chart，
+不是 Sealos 集群镜像。
 
-```dockerfile
-COPY --from=ghcr.io/vlee0203/sealos-cloud-images/kubeblocks-addons:v1.0.2 . .
-```
-
-`applications/kubeblocks-addons/` 下载官方 chart、裁剪版本、渲染成 YAML，
-`sealos build` 扫描后缓存镜像。内嵌版本：
+内嵌版本：
 
 | addon | 版本 |
 | --- | --- |

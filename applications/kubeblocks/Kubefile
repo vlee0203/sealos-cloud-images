@@ -12,11 +12,6 @@ LABEL sealos.io.type="application"
 LABEL sealos.io.version="v1beta1"
 LABEL org.opencontainers.image.description="KubeBlocks operator for Sealos Cloud"
 
-# ---- 合并 addon 镜像的 registry ----------------------------------------------
-# 和 labring/sealos 的 deploy/base/kubeblocks 一样，用 COPY --from 把
-# addon 镜像里的 registry/ 合并进来，而不是在 shim 里手动列数据库镜像。
-COPY --from=ghcr.io/vlee0203/sealos-cloud-images/kubeblocks-addons:v1.0.2 . .
-
 # ---- 拷贝应用资源 -----------------------------------------------------------
 COPY charts ./charts
 COPY addons ./addons
