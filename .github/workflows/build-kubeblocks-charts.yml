@@ -1,0 +1,70 @@
+name: Build KubeBlocks Addon Charts Image
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "charts 镜像 tag（例如 1.0.2-addons）"
+        required: true
+        type: string
+        default: "1.0.2-addons"
+      push:
+        description: "构建后推送到 registry"
+        required: true
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: build-kubeblocks-charts-${{ inputs.tag }}
+  cancel-in-progress: false
+
+env:
+  REGISTRY: ghcr.io
+  REPO: vlee0203/sealos-cloud-images
+
+jobs:
+  build:
+    name: Build kubeblocks-charts:${{ inputs.tag }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      # 仓库只允许 GitHub 官方 action，docker 直接用 runner 自带命令。
+      - name: Download addon charts
+        run: bash applications/kubeblocks-charts/prepare.sh
+
+      - name: Login to registry
+        if: ${{ inputs.push }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          echo "${GH_TOKEN}" | docker login "${REGISTRY}" \
+            -u "${{ github.actor }}" --password-stdin
+
+      - name: Build and push
+        env:
+          PUSH: ${{ inputs.push }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          IMAGE="${REGISTRY}/${REPO}/kubeblocks-charts:${TAG}"
+          docker buildx create --name kb-charts --use --driver docker-container
+
+          if [[ "${PUSH}" == "true" ]]; then
+            docker buildx build \
+              --platform linux/amd64,linux/arm64 \
+              --tag "${IMAGE}" \
+              --push \
+              applications/kubeblocks-charts
+          else
+            docker buildx build \
+              --platform linux/amd64 \
+              --tag "${IMAGE}" \
+              --load \
+              applications/kubeblocks-charts
+          fi
