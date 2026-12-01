@@ -1,0 +1,21 @@
+annotations:
+  addon.kubeblocks.io/kubeblocks-version: '>=1.0.0'
+  addon.kubeblocks.io/model: vector
+  addon.kubeblocks.io/provider: community
+apiVersion: v2
+dependencies:
+- alias: extra
+  name: kblib
+  repository: file://../kblib
+  version: 0.1.0
+description: A cloud-native vector database, storage for next generation AI applications.
+home: https://milvus.io/
+icon: https://github.com/milvus-io/artwork/blob/master/horizontal/color/milvus-horizontal-color.png
+maintainers:
+- name: leon-inf
+  url: https://github.com/apecloud/kubeblocks/
+name: milvus
+sources:
+- https://github.com/apecloud/kubeblocks/
+type: application
+version: 1.0.2

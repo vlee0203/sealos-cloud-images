@@ -1,0 +1,15 @@
+etcd:
+  endpoints:
+  - {{ .CLUSTER_NAME }}-etcd-headless.{{ .CLUSTER_NAMESPACE }}.svc.cluster.local:2379
+  rootPath: {{ .CLUSTER_NAME }}
+messageQueue: rocksmq
+minio:
+  address: {{ .CLUSTER_NAME }}-minio-headless.{{ .CLUSTER_NAMESPACE }}.svc.cluster.local
+  bucketName: {{ .CLUSTER_NAME }}
+  port: 9000
+  accessKeyID: MINIO_ACCESS_KEY
+  secretAccessKey: MINIO_SECRET_KEY
+msgChannel:
+  chanNamePrefix:
+    cluster: {{ .CLUSTER_NAME }}
+  rocksmq: {}

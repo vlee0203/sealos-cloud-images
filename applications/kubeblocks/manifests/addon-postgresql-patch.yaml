@@ -1,0 +1,5 @@
+spec:
+  helm:
+    installValues:
+      setJSONValues:
+      - versions=[{"componentDef":"postgresql-14","major":"14","minors":[{"tag":"14.18","version":"14.18.0"}],"serviceVersion":"14.18.0"},{"componentDef":"postgresql-15","major":"15","minors":[{"tag":"15.13","version":"15.13.0"}],"serviceVersion":"15.13.0"},{"componentDef":"postgresql-16","major":"16","minors":[{"tag":"16.9","version":"16.9.0"}],"serviceVersion":"16.9.0"},{"componentDef":"postgresql-17","major":"17","minors":[{"isDefault":true,"tag":"17.5","version":"17.5.0"}],"serviceVersion":"17.5.0"},{"componentDef":"postgresql-18","major":"18","minors":[{"tag":"18.1","version":"18.1.0"}],"serviceVersion":"18.1.0"}]

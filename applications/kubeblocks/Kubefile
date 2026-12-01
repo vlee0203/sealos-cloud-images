@@ -14,7 +14,7 @@ LABEL org.opencontainers.image.description="KubeBlocks operator for Sealos Cloud
 
 # ---- 拷贝应用资源 -----------------------------------------------------------
 COPY charts ./charts
-COPY charts-addons ./charts-addons
+COPY manifests ./manifests
 COPY opt ./opt
 COPY install.sh ./install.sh
 

@@ -1,0 +1,9 @@
+This is milvus.
+
+
+Release Information:
+  Commit ID: "b4da1c40aac3a82fc69268933f1c8049221de330"
+  Commit Time: "2026-02-09 12:22:08 +0800"
+  Release Branch: "v1.0.2"
+  Release Time:  "2026-02-11 16:22:53 +0800"
+  Enterprise: "false"

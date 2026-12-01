@@ -1,0 +1,38 @@
+apiVersion: apps.kubeblocks.io/v1
+kind: ClusterDefinition
+metadata:
+  name: milvus
+  labels:
+    {{- include "milvus.labels" . | nindent 4 }}
+  annotations:
+    {{- include "milvus.apiVersion" . | nindent 4 }}
+spec:
+  topologies:
+    - name: standalone
+      components:
+        - name: etcd
+          compDef: {{ include "milvus-etcd.cmpdRegexpPattern" . }}
+        - name: minio
+          compDef: {{ include "milvus-minio.cmpdRegexpPattern" . }}
+        - name: milvus
+          compDef: {{ include "milvus-standalone.cmpdRegexpPattern" . }}
+      orders:
+        provision:
+          - etcd,minio
+          - milvus
+        terminate:
+          - milvus
+          - etcd,minio
+      default: true
+    - name: cluster
+      components:
+        - name: proxy
+          compDef: {{ include "milvus-proxy.cmpdRegexpPattern" . }}
+        - name: mixcoord
+          compDef: {{ include "milvus-mixcoord.cmpdRegexpPattern" . }}
+        - name: datanode
+          compDef: {{ include "milvus-datanode.cmpdRegexpPattern" . }}
+        - name: indexnode
+          compDef: {{ include "milvus-indexnode.cmpdRegexpPattern" . }}
+        - name: querynode
+          compDef: {{ include "milvus-querynode.cmpdRegexpPattern" . }}
