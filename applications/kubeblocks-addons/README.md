@@ -24,8 +24,13 @@ Milvus 1.0.2 addon 的 ComponentVersion 只声明 2.3.2 和 2.5.13，没有 2.4�
 ## 原理
 
 `prepare.sh` 下载官方 addon chart，用 `trim.py` 裁剪 `values.yaml` 里的版本列表，
-再用 `helm template` 渲染成 `manifests/*.yaml`。`sealos build` 会扫描这些 YAML，
-把里面引用的镜像缓存进 `registry/`。
+再用 `helm template` 渲染成 `manifests/*.yaml`。
+
+注意 `sealos build` 的镜像扫描是逐行找 `image:`（源码在
+`lifecycle/pkg/sreg/buildimage/manifests/utils.go` 的 `parseImageRefFromLine`），
+不会识别 ComponentVersion 里的 `images:` map。所以 `prepare.sh` 会从渲染结果
+提取 52 个镜像到 `images/shim/kubeblocksAddonImages`，让 `sealos build`
+按 shim 缓存；同时校验保留版本存在、被裁掉的版本不存在，版本漂移会在构建前失败。
 
 最终 `applications/kubeblocks/Kubefile`：
 
