@@ -1,0 +1,25 @@
+apiVersion: extensions.kubeblocks.io/v1alpha1
+kind: Addon
+metadata:
+  name: milvus
+  labels:
+    app.kubernetes.io/name: kubeblocks
+    app.kubernetes.io/instance: kubeblocks
+    addon.kubeblocks.io/version: 1.0.2
+    addon.kubeblocks.io/name: milvus
+    addon.kubeblocks.io/provider: community
+    addon.kubeblocks.io/model: vector
+  annotations:
+    addon.kubeblocks.io/kubeblocks-version: ">=1.0.0"
+    helm.sh/resource-policy: keep
+spec:
+  description: "Milvus is an open-source vector database built to power embedding similarity search and AI applications."
+  type: Helm
+  helm:
+    chartLocationURL: file:///milvus-1.0.2.tgz
+    chartsImage: ghcr.io/vlee0203/sealos-cloud-images/kubeblocks-charts:1.0.2-addons
+    chartsPathInImage: /charts
+  defaultInstallValues:
+    - enabled: true
+  installable:
+    autoInstall: true

@@ -1,0 +1,29 @@
+apiVersion: extensions.kubeblocks.io/v1alpha1
+kind: Addon
+metadata:
+  name: clickhouse
+  labels:
+    app.kubernetes.io/name: kubeblocks
+    app.kubernetes.io/instance: kubeblocks
+    addon.kubeblocks.io/version: 1.0.2
+    addon.kubeblocks.io/name: clickhouse
+    addon.kubeblocks.io/provider: community
+    addon.kubeblocks.io/model: RDBMS
+  annotations:
+    addon.kubeblocks.io/kubeblocks-version: ">=1.0.0"
+    helm.sh/resource-policy: keep
+spec:
+  description: "ClickHouse is an open-source column-oriented OLAP database management system."
+  type: Helm
+  helm:
+    chartLocationURL: file:///clickhouse-1.0.2.tgz
+    chartsImage: ghcr.io/vlee0203/sealos-cloud-images/kubeblocks-charts:1.0.2-addons
+    chartsPathInImage: /charts
+    installValues:
+      # 只保留已经打进集群镜像的 25.9.7，避免离线时选到未内嵌的版本。
+      setJSONValues:
+        - 'clickhouseVersions=[{"version":"25.9.7","imageTag":"25.9.7"}]'
+  defaultInstallValues:
+    - enabled: true
+  installable:
+    autoInstall: true
