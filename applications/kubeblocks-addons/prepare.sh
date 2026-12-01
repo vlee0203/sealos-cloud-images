@@ -72,6 +72,43 @@ os.makedirs(os.path.dirname(dst), exist_ok=True)
 with open(dst, "w") as f:
     for ref in sorted(refs):
         f.write(ref + "\n")
+
+expected = [
+    "percona-server-mongodb:5.0.29-multi",
+    "percona-server-mongodb:6.0.27",
+    "percona-server-mongodb:7.0.28",
+    "percona-server-mongodb:8.0.17",
+    "spilo:14.18",
+    "spilo:15.13",
+    "spilo:16.9",
+    "redis:8.4.0",
+    "redis-stack-server:7.4.0-v8",
+    "apecloud-mysql-server:8.0.30",
+    "kafka:3.9.0",
+    "milvus:v2.3.2",
+    "milvus:v2.5.13",
+    "clickhouse:25.9.7",
+    "etcd:v3.5.15",
+    "etcd:v3.6.1",
+]
+forbidden = [
+    "percona-server-mongodb:4.4",
+    "spilo:12.",
+    "spilo:17.",
+    "spilo:18.",
+    "redis:5.",
+    "redis:6.",
+    "kafka:2.",
+    "kafka:3.3",
+    "etcd:v3.5.6",
+    "clickhouse:25.4",
+]
+
+missing = [x for x in expected if not any(x in r for r in refs)]
+unexpected = [x for x in forbidden if any(x in r for r in refs)]
+if missing or unexpected:
+    sys.exit(f"addon image check failed: missing={missing} unexpected={unexpected}")
+
 print(f"wrote {len(refs)} images to {dst}")
 PY
 
