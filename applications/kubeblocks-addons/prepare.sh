@@ -112,3 +112,9 @@ if missing or unexpected:
 print(f"wrote {len(refs)} images to {dst}")
 PY
 
+# The rendered manifests are only an intermediate for the shim.  Leaving
+# them in the build context makes sealos build log errors for
+# `image: ...:$(IMAGE_TAG)` placeholders, and they are not needed in the
+# image.
+rm -rf "${SCRIPT_DIR}/manifests"
+

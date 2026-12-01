@@ -8,7 +8,6 @@
 
 FROM scratch
 
-COPY manifests ./manifests
 COPY registry ./registry
 
 CMD ["true"]
