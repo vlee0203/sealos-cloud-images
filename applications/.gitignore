@@ -10,6 +10,7 @@ opt/
 
 # KubeBlocks addon 渲染产物，由 prepare.sh 生成
 kubeblocks-addons/manifests/
+kubeblocks-addons/images/shim/kubeblocksAddonImages
 
 # 系统文件
 .DS_Store

@@ -49,3 +49,29 @@ for spec in ${CHARTS}; do
 done
 
 ls -lh "${SCRIPT_DIR}/manifests"
+
+# ComponentVersion keeps its images in an `images:` map, which sealos build
+# does not scan.  Generate an explicit shim so every selected image is
+# cached into registry/.
+python3 - "${SCRIPT_DIR}/manifests" "${SCRIPT_DIR}/images/shim/kubeblocksAddonImages" <<'PY'
+import glob
+import os
+import re
+import sys
+
+src, dst = sys.argv[1], sys.argv[2]
+pattern = re.compile(
+    r"((?:docker\.io|apecloud-registry[^/\s]+)/[A-Za-z0-9._/-]+:[A-Za-z0-9._-]+)"
+)
+refs = set()
+for path in glob.glob(os.path.join(src, "*.yaml")):
+    with open(path, errors="ignore") as f:
+        refs.update(pattern.findall(f.read()))
+
+os.makedirs(os.path.dirname(dst), exist_ok=True)
+with open(dst, "w") as f:
+    for ref in sorted(refs):
+        f.write(ref + "\n")
+print(f"wrote {len(refs)} images to {dst}")
+PY
+
