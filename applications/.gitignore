@@ -9,7 +9,7 @@ registry/
 opt/
 
 # KubeBlocks 构建产物，由 prepare.sh 生成
-kubeblocks/addons-rendered/
+kubeblocks/charts-addons/
 kubeblocks/images/shim/kubeblocksAddonImages
 
 # 系统文件

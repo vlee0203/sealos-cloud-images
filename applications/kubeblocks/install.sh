@@ -9,8 +9,12 @@ kubectl create -f charts/kubeblocks/crds/kubeblocks_crds.yaml || \
 kubectl wait --for=condition=established --timeout=120s \
   -f charts/kubeblocks/crds/kubeblocks_crds.yaml
 
+# Default addons stay on KubeBlocks' own addon mechanism.
 helm upgrade --install kubeblocks charts/kubeblocks \
-  --set-json 'autoInstalledAddons=[]' \
+  --set addonChartsImage.registry=docker.io \
+  --set addonChartsImage.repository=apecloud/kubeblocks-charts \
+  --set addonChartsImage.tag=1.0.2 \
+  --set-json 'autoInstalledAddons=["mongodb","postgresql","redis","apecloud-mysql","kafka","etcd"]' \
   --insecure-skip-tls-verify \
   --namespace kb-system \
   --create-namespace
@@ -18,11 +22,11 @@ helm upgrade --install kubeblocks charts/kubeblocks \
 kubectl -n kb-system wait --for=condition=Available \
   deployment/kubeblocks --timeout=300s
 
-# Addon charts are rendered and version-trimmed at build time.  Apply their
-# ClusterDefinition/ComponentVersion resources directly instead of relying on
-# Addon CRs and a separate charts image.  Server-side apply avoids the
-# last-applied-configuration annotation limit (redis-cluster-scripts-template
-# is larger than 256KiB).
-kubectl apply --server-side --force-conflicts -n kb-system -f addons-rendered/
+# milvus and clickhouse are not in KubeBlocks' built-in addon list.  Their
+# KubeBlocks addon charts are bundled and installed directly with Helm.
+helm upgrade --install milvus-addon charts-addons/milvus \
+  --namespace kb-system
+helm upgrade --install clickhouse-addon charts-addons/clickhouse \
+  --namespace kb-system
 
 cp -rf opt/kbcli /usr/bin/

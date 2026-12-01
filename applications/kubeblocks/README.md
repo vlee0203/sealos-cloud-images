@@ -12,12 +12,12 @@ Sealos Cloud 的数据库 operator，安装 KubeBlocks 1.0.2。
 | --- | --- |
 | `Kubefile` | 集群镜像构建文件 |
 | `charts/` | KubeBlocks helm chart 与 `kubeblocks_crds.yaml` |
-| `install.sh` | 运行期 CMD：apply CRD、helm 安装 KubeBlocks、apply 渲染好的 addon 资源、把 kbcli 复制到 `/usr/bin` |
-| `prepare.sh` | 构建前准备：下载 kbcli、下载/裁剪 addon chart、渲染 addon 资源、生成 addon shim |
+| `install.sh` | 运行期 CMD：安装 KubeBlocks 默认 addon，再用 Helm 安装 milvus/clickhouse |
+| `prepare.sh` | 构建前准备：下载 kbcli、裁剪 chart、生成 milvus/clickhouse chart 目录和 addon shim |
 | `trim.py` | 裁剪 addon chart 的版本列表 |
 | `SHA256SUMS` | 官方 addon chart 校验和 |
-| `addons-rendered/` | `prepare.sh` 生成的 addon 资源（gitignored） |
-| `images/shim/kubeblocksImages` | 构建时需要额外拉取的镜像（datasafed） |
+| `charts-addons/` | `prepare.sh` 生成的 milvus/clickhouse chart（gitignored） |
+| `images/shim/kubeblocksImages` | 官方 `kubeblocks-charts` 与 datasafed |
 | `images/shim/kubeblocksAddonImages` | `prepare.sh` 生成的 52 个 addon 镜像（gitignored） |
 | `README.md` | 本文件 |
 
@@ -25,13 +25,14 @@ Sealos Cloud 的数据库 operator，安装 KubeBlocks 1.0.2。
 
 只有一个应用目录、一个 workflow、一个集群镜像：
 
-1. `prepare.sh` 下载 addon chart、裁剪版本，渲染到 `addons-rendered/`，
-   并生成 `images/shim/kubeblocksAddonImages`；
-2. `sealos build` 按两个 shim 直接缓存 52 个 addon 镜像；
-3. `install.sh` 在安装 KubeBlocks 后直接 `kubectl apply` 渲染好的
-   ClusterDefinition/ComponentVersion 等资源。
+1. `prepare.sh` 下载 addon chart、裁剪版本，把 milvus/clickhouse 的 chart
+   放到 `charts-addons/`，并生成 `images/shim/kubeblocksAddonImages`；
+2. `sealos build` 按两个 shim 缓存 addon 镜像；
+3. `install.sh` 用 KubeBlocks 默认 addon 机制安装 mongodb/postgresql/redis/
+   apecloud-mysql/kafka/etcd，再用 Helm 直接安装 milvus/clickhouse。
 
-不需要 `kubeblocks-addons` 中间镜像，也不需要 `kubeblocks-charts` 数据镜像。
+不需要 `kubeblocks-addons` 中间镜像；`kubeblocks-charts` 直接使用官方
+`docker.io/apecloud/kubeblocks-charts:1.0.2`，不再自己构建。
 
 ```bash
 VERSION=v1.0.2 bash prepare.sh amd64
@@ -50,28 +51,26 @@ sealos run ghcr.io/vlee0203/sealos-cloud-images/kubeblocks:v1.0.2
 
 ## Addon 部署方式
 
-不再使用 KubeBlocks 的 `Addon` CR + charts 镜像。`prepare.sh` 在构建时把
-addon chart 渲染成资源清单，`install.sh` 直接 apply：
+默认 addon 继续使用 KubeBlocks 自己的 Addon 机制：
 
 ```bash
 helm upgrade --install kubeblocks charts/kubeblocks \
-  --set-json 'autoInstalledAddons=[]' ...
-kubectl apply -n kb-system -f addons-rendered/
+  --set addonChartsImage.registry=docker.io \
+  --set addonChartsImage.repository=apecloud/kubeblocks-charts \
+  --set addonChartsImage.tag=1.0.2 \
+  --set-json 'autoInstalledAddons=["mongodb","postgresql","redis","apecloud-mysql","kafka","etcd"]' ...
 ```
 
-对比：
-
-- 少一个 `kubeblocks-charts` 镜像和 charts 安装 job；
-- `kubeblocks` 镜像里直接带 ClusterDefinition/ComponentVersion，离线可用；
-- 代价是 `kbcli addon list` 不会把这些 addon 显示为 Addon，升级走
-  `kubectl apply`，不再由 Addon controller 管理 Helm release。
-
-如果目标集群之前部署过 Addon CR 版本，先删掉旧 Addon CR 再升级，避免
-Addon controller 和直接 apply 的资源并存：
+milvus 和 clickhouse 不在 KubeBlocks 内置 addon 列表里，不走 Addon CR，
+直接用 Helm 安装打包好的 chart：
 
 ```bash
-kubectl -n kb-system delete addon --all
+helm upgrade --install milvus-addon charts-addons/milvus -n kb-system
+helm upgrade --install clickhouse-addon charts-addons/clickhouse -n kb-system
 ```
+
+`charts-addons/` 里的 chart 已经用 `trim.py` 裁剪过版本，所以
+ComponentVersion 不会宣称未内嵌的版本。
 
 内嵌版本：
 
