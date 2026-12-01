@@ -15,6 +15,9 @@ helm upgrade --install kubeblocks charts/kubeblocks \
   --namespace kb-system \
   --create-namespace
 
+kubectl -n kb-system wait --for=condition=Available \
+  deployment/kubeblocks --timeout=300s
+
 # Addon charts are rendered and version-trimmed at build time.  Apply their
 # ClusterDefinition/ComponentVersion resources directly instead of relying on
 # Addon CRs and a separate charts image.  Server-side apply avoids the
