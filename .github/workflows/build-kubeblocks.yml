@@ -18,7 +18,7 @@ on:
           - amd64
           - arm64
       push:
-        description: "构建后推送集群镜像（charts 镜像总会推送）"
+        description: "构建后推送到 registry"
         required: true
         type: boolean
         default: true
@@ -36,7 +36,6 @@ env:
   REPO: vlee0203/sealos-cloud-images
   SEALOS_VERSION: "5.0.1"
   HELM_VERSION: v3.16.4
-  CHARTS_TAG: "1.0.2-addons"
 
 jobs:
   resolve:
@@ -60,50 +59,9 @@ jobs:
             *)     echo "::error::arch 只能是 both / amd64 / arm64"; exit 1 ;;
           esac
 
-  charts:
-    name: Build kubeblocks-charts:1.0.2-addons
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Install helm
-        run: |
-          set -euo pipefail
-          curl -fsSL -o /tmp/helm.tar.gz \
-            "https://get.helm.sh/helm-${HELM_VERSION}-linux-amd64.tar.gz"
-          tar -xzf /tmp/helm.tar.gz -C /tmp linux-amd64/helm
-          sudo install -m 0755 /tmp/linux-amd64/helm /usr/local/bin/helm
-          helm version
-
-      - name: Prepare charts
-        env:
-          VERSION: ${{ inputs.version }}
-          SKIP_KBCLI: "1"
-        run: bash applications/kubeblocks/prepare.sh amd64
-
-      - name: Login to registry
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -euo pipefail
-          echo "${GH_TOKEN}" | docker login "${REGISTRY}" \
-            -u "${{ github.actor }}" --password-stdin
-
-      - name: Build and push charts image
-        run: |
-          set -euo pipefail
-          IMAGE="${REGISTRY}/${REPO}/kubeblocks-charts:${CHARTS_TAG}"
-          docker buildx create --name kb-charts --use --driver docker-container
-          docker buildx build \
-            --platform linux/amd64,linux/arm64 \
-            --file applications/kubeblocks/Dockerfile.charts \
-            --tag "${IMAGE}" \
-            --push \
-            applications/kubeblocks
-
   build:
     name: Build kubeblocks:${{ inputs.version }} (${{ matrix.arch }})
-    needs: [resolve, charts]
+    needs: resolve
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false

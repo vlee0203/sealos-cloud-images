@@ -11,41 +11,36 @@ Sealos Cloud 的数据库 operator，安装 KubeBlocks 1.0.2。
 | 文件 | |
 | --- | --- |
 | `Kubefile` | 集群镜像构建文件 |
-| `Dockerfile.charts` | addon charts 数据镜像（`kubeblocks-charts:1.0.2-addons`） |
 | `charts/` | KubeBlocks helm chart 与 `kubeblocks_crds.yaml` |
-| `addons/` | 官方 charts 镜像之外的 addon CR：`milvus`、`clickhouse` |
-| `install.sh` | 运行期 CMD：apply CRD、helm 安装 KubeBlocks、apply 额外 addon、把 kbcli 复制到 `/usr/bin` |
-| `prepare.sh` | 构建前准备：下载 kbcli、下载/裁剪/打包 addon chart、生成 addon shim |
+| `install.sh` | 运行期 CMD：apply CRD、helm 安装 KubeBlocks、apply 渲染好的 addon 资源、把 kbcli 复制到 `/usr/bin` |
+| `prepare.sh` | 构建前准备：下载 kbcli、下载/裁剪 addon chart、渲染 addon 资源、生成 addon shim |
 | `trim.py` | 裁剪 addon chart 的版本列表 |
 | `SHA256SUMS` | 官方 addon chart 校验和 |
-| `charts-tgz/` | `prepare.sh` 生成的裁剪后 chart（gitignored） |
-| `images/shim/kubeblocksImages` | charts 镜像与 datasafed |
+| `addons-rendered/` | `prepare.sh` 生成的 addon 资源（gitignored） |
+| `images/shim/kubeblocksImages` | 构建时需要额外拉取的镜像（datasafed） |
 | `images/shim/kubeblocksAddonImages` | `prepare.sh` 生成的 52 个 addon 镜像（gitignored） |
 | `README.md` | 本文件 |
 
 ## 构建
 
-只有一个应用目录和一个 workflow：
+只有一个应用目录、一个 workflow、一个集群镜像：
 
-1. `prepare.sh` 下载 addon chart、裁剪版本，生成 `charts-tgz/` 和
-   `images/shim/kubeblocksAddonImages`；
-2. `Dockerfile.charts` 构建 `kubeblocks-charts:1.0.2-addons`
-   （Addon Controller 安装 chart 时用的数据镜像）；
-3. `sealos build` 用两个 shim 直接构建 `kubeblocks:v1.0.2`，不再有中间
-   `kubeblocks-addons` 镜像。
+1. `prepare.sh` 下载 addon chart、裁剪版本，渲染到 `addons-rendered/`，
+   并生成 `images/shim/kubeblocksAddonImages`；
+2. `sealos build` 按两个 shim 直接缓存 52 个 addon 镜像；
+3. `install.sh` 在安装 KubeBlocks 后直接 `kubectl apply` 渲染好的
+   ClusterDefinition/ComponentVersion 等资源。
+
+不需要 `kubeblocks-addons` 中间镜像，也不需要 `kubeblocks-charts` 数据镜像。
 
 ```bash
 VERSION=v1.0.2 bash prepare.sh amd64
-docker buildx build -f Dockerfile.charts \
-  -t ghcr.io/vlee0203/sealos-cloud-images/kubeblocks-charts:1.0.2-addons \
-  --push .
 sudo sealos build --isolation=chroot \
   -t ghcr.io/vlee0203/sealos-cloud-images/kubeblocks:v1.0.2-amd64 \
   --platform linux/amd64 -f Kubefile .
 ```
 
-或 GitHub Actions：`Build KubeBlocks Cluster Image`。workflow 内先构建 charts
-镜像，再并行构建 amd64/arm64 集群镜像。
+或 GitHub Actions：`Build KubeBlocks Cluster Image`，amd64/arm64 并行。
 
 ## 运行
 
@@ -53,12 +48,30 @@ sudo sealos build --isolation=chroot \
 sealos run ghcr.io/vlee0203/sealos-cloud-images/kubeblocks:v1.0.2
 ```
 
-## Addon 镜像
+## Addon 部署方式
 
-`prepare.sh` 把裁剪后的 chart 渲染成临时 manifests，提取出 52 个镜像引用到
-`images/shim/kubeblocksAddonImages`，`sealos build` 按 shim 直接缓存进
-`registry/`。`kubeblocks-charts` 镜像只负责 Addon Controller 安装 chart，
-不是 Sealos 集群镜像。
+不再使用 KubeBlocks 的 `Addon` CR + charts 镜像。`prepare.sh` 在构建时把
+addon chart 渲染成资源清单，`install.sh` 直接 apply：
+
+```bash
+helm upgrade --install kubeblocks charts/kubeblocks \
+  --set-json 'autoInstalledAddons=[]' ...
+kubectl apply -n kb-system -f addons-rendered/
+```
+
+对比：
+
+- 少一个 `kubeblocks-charts` 镜像和 charts 安装 job；
+- `kubeblocks` 镜像里直接带 ClusterDefinition/ComponentVersion，离线可用；
+- 代价是 `kbcli addon list` 不会把这些 addon 显示为 Addon，升级走
+  `kubectl apply`，不再由 Addon controller 管理 Helm release。
+
+如果目标集群之前部署过 Addon CR 版本，先删掉旧 Addon CR 再升级，避免
+Addon controller 和直接 apply 的资源并存：
+
+```bash
+kubectl -n kb-system delete addon --all
+```
 
 内嵌版本：
 
@@ -75,9 +88,9 @@ sealos run ghcr.io/vlee0203/sealos-cloud-images/kubeblocks:v1.0.2
 
 Milvus 1.0.2 addon 只声明 2.3.2 和 2.5.13，没有 2.4。
 
-`kubeblocks-charts:1.0.2-addons` 里的 chart 也用同一套 `trim.py` 裁剪过，
-所以 Addon ComponentVersion 不会出现未内嵌的版本。未列入上表的 addon
-（mysql、qdrant、rabbitmq）仍由上游 chart 提供，创建 Cluster 时需外网拉镜像。
+渲染用的 chart 和 shim 都由同一套 `trim.py` 裁剪，ComponentVersion 不会出现
+未内嵌的版本。未列入上表的 addon（mysql、qdrant、rabbitmq）当前不安装；
+需要时在 `prepare.sh` 的 `CHARTS` 里加上对应 chart 和版本即可。
 
 ## Snapshot 前置条件
 

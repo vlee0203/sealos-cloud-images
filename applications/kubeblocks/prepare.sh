@@ -4,12 +4,10 @@ set -euo pipefail
 # Build-time preparation for the single KubeBlocks cluster image.
 #
 # 1. download kbcli for the target arch
-# 2. download the official addon charts, trim their service versions, and
-#    package them into charts-tgz/ (used by Dockerfile.charts)
-# 3. render the trimmed charts and generate images/shim/kubeblocksAddonImages
-#    so sealos build caches every addon database image
-#
-# Set SKIP_KBCLI=1 when only charts-tgz/ is needed (the charts image job).
+# 2. download the official addon charts and trim their service versions
+# 3. render the trimmed charts into addons-rendered/ (applied by install.sh)
+# 4. generate images/shim/kubeblocksAddonImages so sealos build caches
+#    every addon database image
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ARCH="${1:-amd64}"
@@ -20,15 +18,13 @@ BASE_URL="${ADDON_CHARTS_BASE_URL:-https://jihulab.com/api/v4/projects/150246/pa
 CHARTS="mongodb:1.0.2 postgresql:1.0.2 redis:1.0.2 apecloud-mysql:1.0.1 kafka:1.0.2 milvus:1.0.2 clickhouse:1.0.2 etcd:1.0.2"
 TRIMMED="mongodb postgresql redis kafka etcd clickhouse"
 
-if [[ "${SKIP_KBCLI:-0}" != "1" ]]; then
-  tmp_kbcli="$(mktemp -d)"
-  curl -fsSL -o "${tmp_kbcli}/kbcli.tar.gz" \
-    "https://github.com/apecloud/kbcli/releases/download/${VERSION}/kbcli-linux-${ARCH}-${VERSION}.tar.gz"
-  tar -xzf "${tmp_kbcli}/kbcli.tar.gz" -C "${tmp_kbcli}" "linux-${ARCH}/kbcli"
-  mkdir -p "${SCRIPT_DIR}/opt"
-  install -m 0755 "${tmp_kbcli}/linux-${ARCH}/kbcli" "${SCRIPT_DIR}/opt/kbcli"
-  rm -rf "${tmp_kbcli}"
-fi
+tmp_kbcli="$(mktemp -d)"
+curl -fsSL -o "${tmp_kbcli}/kbcli.tar.gz" \
+  "https://github.com/apecloud/kbcli/releases/download/${VERSION}/kbcli-linux-${ARCH}-${VERSION}.tar.gz"
+tar -xzf "${tmp_kbcli}/kbcli.tar.gz" -C "${tmp_kbcli}" "linux-${ARCH}/kbcli"
+mkdir -p "${SCRIPT_DIR}/opt"
+install -m 0755 "${tmp_kbcli}/linux-${ARCH}/kbcli" "${SCRIPT_DIR}/opt/kbcli"
+rm -rf "${tmp_kbcli}"
 
 python3 -c 'import yaml' 2>/dev/null || pip3 install --quiet pyyaml
 
@@ -45,8 +41,8 @@ done
 
 (cd "${tmp}" && sha256sum -c "${SCRIPT_DIR}/SHA256SUMS")
 
-rm -rf "${SCRIPT_DIR}/charts-tgz" "${SCRIPT_DIR}/manifests"
-mkdir -p "${SCRIPT_DIR}/charts-tgz" "${SCRIPT_DIR}/manifests"
+rm -rf "${SCRIPT_DIR}/addons-rendered"
+mkdir -p "${SCRIPT_DIR}/addons-rendered"
 
 for spec in ${CHARTS}; do
   name="${spec%%:*}"
@@ -60,13 +56,12 @@ for spec in ${CHARTS}; do
     values_args=(-f "${tmp}/${name}/values.yaml")
   fi
 
-  helm package "${tmp}/${name}" --destination "${SCRIPT_DIR}/charts-tgz"
   helm template "${name}" "${tmp}/${name}" \
     "${values_args[@]}" \
-    --namespace kb-system > "${SCRIPT_DIR}/manifests/${name}.yaml"
+    --namespace kb-system > "${SCRIPT_DIR}/addons-rendered/${name}.yaml"
 done
 
-python3 - "${SCRIPT_DIR}/manifests" "${SCRIPT_DIR}/images/shim/kubeblocksAddonImages" <<'PY'
+python3 - "${SCRIPT_DIR}/addons-rendered" "${SCRIPT_DIR}/images/shim/kubeblocksAddonImages" <<'PY'
 import glob
 import os
 import re
@@ -125,6 +120,4 @@ if missing or unexpected:
 print(f"wrote {len(refs)} images to {dst}")
 PY
 
-rm -rf "${SCRIPT_DIR}/manifests"
-
-ls -lh "${SCRIPT_DIR}/charts-tgz"
+ls -lh "${SCRIPT_DIR}/addons-rendered"
