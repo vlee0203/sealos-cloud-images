@@ -1,15 +1,2 @@
 ghcr.io/vlee0203/sealos-cloud-images/kubeblocks-charts:1.0.2-addons
 apecloud/datasafed:0.2.3
-apecloud-registry.cn-zhangjiakou.cr.aliyuncs.com/apecloud/milvus-operator:v0.9.17
-apecloud-registry.cn-zhangjiakou.cr.aliyuncs.com/apecloud/milvus:v2.3.2
-apecloud-registry.cn-zhangjiakou.cr.aliyuncs.com/apecloud/milvus:v2.5.13
-apecloud-registry.cn-zhangjiakou.cr.aliyuncs.com/apecloud/minio:RELEASE.2022-03-17T06-34-49Z
-apecloud-registry.cn-zhangjiakou.cr.aliyuncs.com/apecloud/os-shell:11-debian-11-r90
-apecloud-registry.cn-zhangjiakou.cr.aliyuncs.com/apecloud/milvus-backup:v0.5.9-yq
-apecloud-registry.cn-zhangjiakou.cr.aliyuncs.com/apecloud/clickhouse:25.9.7
-apecloud-registry.cn-zhangjiakou.cr.aliyuncs.com/apecloud/clickhouse:24.8.3-debian-12-r1
-apecloud-registry.cn-zhangjiakou.cr.aliyuncs.com/apecloud/clickhouse-backup-full:2.6.42
-apecloud-registry.cn-zhangjiakou.cr.aliyuncs.com/apecloud/bash-busybox:1.37.0-musl-curl
-apecloud-registry.cn-zhangjiakou.cr.aliyuncs.com/apecloud/etcd:v3.5.6
-apecloud-registry.cn-zhangjiakou.cr.aliyuncs.com/apecloud/etcd:v3.5.15
-apecloud-registry.cn-zhangjiakou.cr.aliyuncs.com/apecloud/etcd:v3.6.1

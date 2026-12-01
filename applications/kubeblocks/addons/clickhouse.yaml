@@ -19,10 +19,6 @@ spec:
     chartLocationURL: file:///clickhouse-1.0.2.tgz
     chartsImage: ghcr.io/vlee0203/sealos-cloud-images/kubeblocks-charts:1.0.2-addons
     chartsPathInImage: /charts
-    installValues:
-      # 只保留已经打进集群镜像的 25.9.7，避免离线时选到未内嵌的版本。
-      setJSONValues:
-        - 'clickhouseVersions=[{"version":"25.9.7","imageTag":"25.9.7"}]'
   defaultInstallValues:
     - enabled: true
   installable:

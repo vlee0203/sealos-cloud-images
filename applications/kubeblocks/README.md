@@ -20,14 +20,13 @@ Sealos Cloud 的数据库 operator，安装 KubeBlocks 1.0.2。
 
 ## 构建
 
-先构建 addon charts 镜像（见 `applications/kubeblocks-charts/`），
-`images/shim/kubeblocksImages` 会引用它：
+构建顺序：
 
-```text
-ghcr.io/vlee0203/sealos-cloud-images/kubeblocks-charts:1.0.2-addons
-```
-
-然后再构建 KubeBlocks 集群镜像：
+1. `applications/kubeblocks-charts/` → `kubeblocks-charts:1.0.2-addons`
+   （Addon Controller 安装 chart 时用）
+2. `applications/kubeblocks-addons/` → `kubeblocks-addons:v1.0.2`
+   （缓存 addon 数据库镜像，生成 `registry/`）
+3. 本目录 → `kubeblocks:v1.0.2`（`COPY --from` 合并第 2 步的 registry）
 
 ```bash
 VERSION=v1.0.2 bash prepare.sh amd64
@@ -44,30 +43,34 @@ sudo sealos build --isolation=chroot \
 sealos run ghcr.io/vlee0203/sealos-cloud-images/kubeblocks:v1.0.2
 ```
 
-## 额外 addon
+## Addon 镜像
 
-官方 `kubeblocks-charts:1.0.2` 只包含 9 个内置 addon，不包含 milvus 和
-clickhouse。`applications/kubeblocks-charts/` 把它们追加到
-`kubeblocks-charts:1.0.2-addons`，`install.sh` 通过
-`--set addonChartsImage.*` 让核心 addon 和额外 addon 都使用这个镜像。
+和 `labring/sealos` 的 `deploy/base/kubeblocks` 一样，用 `COPY --from` 合并
+addon 镜像的 `registry/`，不在 `images/shim` 里手动列数据库镜像：
 
-`addons/` 下的 Addon CR 在 helm 安装后 apply，`autoInstall: true` 会立即安装
-对应的 ClusterDefinition/ComponentVersion（不会创建数据库实例）。
+```dockerfile
+COPY --from=ghcr.io/vlee0203/sealos-cloud-images/kubeblocks-addons:v1.0.2 . .
+```
 
-milvus/clickhouse 的 chart 直接使用 `apecloud/block-index` 发布的官方 tgz，
-不从源码重新打包。
+`applications/kubeblocks-addons/` 下载官方 chart、裁剪版本、渲染成 YAML，
+`sealos build` 扫描后缓存镜像。内嵌版本：
 
-数据库实例镜像已加入 `images/shim/kubeblocksImages`，构建时嵌入 KubeBlocks
-集群镜像，创建 Cluster 不再需要外网：
+| addon | 版本 |
+| --- | --- |
+| mongodb | 5.0.29、6.0.27、7.0.28、8.0.17 |
+| postgresql | 14.18.0、15.13.0、16.9.0 |
+| redis | 7.4.7、8.4.0 |
+| apecloud-mysql | 8.0.30 |
+| kafka | 3.9.0 |
+| milvus | 2.3.2、2.5.13 |
+| clickhouse | 25.9.7（post-rebuild 另用 24.8.3） |
+| etcd | 3.5.15、3.6.1（Milvus standalone 依赖） |
 
-- Milvus 2.3.2、2.5.13、operator、minio、os-shell、milvus-backup
-- ClickHouse 25.9.7（Addon 通过 `installValues` 只保留该版本）、
-  post-rebuild 用的 24.8.3、backup、bash-busybox
-- Milvus standalone 依赖的 etcd 3.5.6、3.5.15、3.6.1
+Milvus 1.0.2 addon 只声明 2.3.2 和 2.5.13，没有 2.4。
 
-`sealos build` 会自动扫描构建上下文里的 YAML 并缓存镜像（KubeBlocks operator、
-tools、dataprotection 就是这样被缓存的），但 addon chart 是 tgz，里面的
-ComponentVersion 在 Addon 安装时才渲染，扫描不到，所以这些镜像显式列在 shim 里。
+`kubeblocks-charts:1.0.2-addons` 里的 chart 也用同一套 `trim.py` 裁剪过，
+所以 Addon ComponentVersion 不会出现未内嵌的版本。未列入上表的 addon
+（mysql、qdrant、rabbitmq）仍由上游 chart 提供，创建 Cluster 时需外网拉镜像。
 
 ## Snapshot 前置条件
 

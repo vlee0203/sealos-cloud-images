@@ -8,5 +8,8 @@ registry/
 # 构建前下载的 kbcli 等二进制，由 prepare.sh 生成
 opt/
 
+# KubeBlocks addon 渲染产物，由 prepare.sh 生成
+kubeblocks-addons/manifests/
+
 # 系统文件
 .DS_Store

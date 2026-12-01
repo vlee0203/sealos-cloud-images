@@ -3,14 +3,20 @@
 KubeBlocks 1.0.2 的 addon chart 镜像，在官方
 `apecloud/kubeblocks-charts:1.0.2` 基础上追加 Sealos Cloud 需要的额外 addon：
 
-| addon | chart 版本 | 来源 |
-| --- | --- | --- |
-| milvus | 1.0.2 | `apecloud/block-index` 索引里的官方 chart 包 |
-| clickhouse | 1.0.2 | `apecloud/block-index` 索引里的官方 chart 包 |
+| addon | chart 版本 |
+| --- | --- |
+| mongodb | 1.0.2（裁剪到 5.0.29 / 6.0.27 / 7.0.28 / 8.0.17） |
+| postgresql | 1.0.2（裁剪到 14.18.0 / 15.13.0 / 16.9.0） |
+| redis | 1.0.2（裁剪到 7.4.7 / 8.4.0） |
+| apecloud-mysql | 1.0.1 |
+| kafka | 1.0.2（裁剪到 3.9.0） |
+| milvus | 1.0.2（2.3.2 / 2.5.13） |
+| clickhouse | 1.0.2（裁剪到 25.9.7） |
+| etcd | 1.0.2（裁剪到 3.5.15 / 3.6.1） |
 
-官方镜像只包含 KubeBlocks 内置的 9 个 addon（apecloud-mysql、etcd、kafka、
-mongodb、mysql、postgresql、qdrant、rabbitmq、redis）。milvus 和 clickhouse
-需要在这里额外打包。
+官方 `kubeblocks-charts:1.0.2` 只包含 KubeBlocks 内置的 9 个 addon。
+这里用 `trim.py` 把版本列表裁到集群镜像实际内嵌的版本，再重新打包，
+避免 Addon ComponentVersion 宣称一个离线拉不到的版本。
 
 官方 chart 包直接下载，不从源码打包：
 
