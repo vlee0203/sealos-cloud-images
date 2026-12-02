@@ -1,0 +1,56 @@
+# OpenEBS 4.6.2 umbrella，仅启用 LVM 引擎。
+# 其他引擎和观测组件全部关闭，只保留 OpenEBS 的 CRD/基础设施。
+engines:
+  local:
+    lvm:
+      enabled: true
+    zfs:
+      enabled: false
+    rawfile:
+      enabled: false
+    hostpath:
+      enabled: false
+  replicated:
+    mayastor:
+      enabled: false
+
+loki:
+  enabled: false
+alloy:
+  enabled: false
+preUpgradeHook:
+  enabled: false
+
+global:
+  analytics:
+    enabled: false
+
+openebs-crds:
+  csi:
+    volumeSnapshots:
+      enabled: true
+      keep: true
+
+lvm-localpv:
+  crds:
+    lvmLocalPv:
+      enabled: true
+    csi:
+      volumeSnapshots:
+        enabled: false
+  storageCapacity: true
+  analytics:
+    enabled: false
+  # SC 的 allowedTopologies 和节点拓扑标签保持一致。
+  lvmPlugin:
+    allowedTopologies: "kubernetes.io/hostname,openebs.io/lvmvg"
+  # 只在 LVM 节点上跑 node DaemonSet；直接容忍全部 taint。
+  lvmNode:
+    nodeSelector:
+      openebs.io/lvmvg: lvmvg
+    tolerations:
+      - operator: Exists
+  # KubeBlocks 备份/恢复依赖 snapshot-controller 与 VolumeSnapshot CRD。
+  lvmController:
+    snapshotController:
+      enabled: true

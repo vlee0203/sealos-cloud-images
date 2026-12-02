@@ -1,0 +1,26 @@
+# =============================================================================
+# Sealos 集群镜像 Kubefile（作用类似 Dockerfile）
+#
+# 应用镜像（application）：FROM scratch，仅携带应用资源，
+# 运行时叠加到已存在的 K8s 集群上执行 CMD。
+# =============================================================================
+
+FROM scratch
+
+# ---- 镜像元信息 -------------------------------------------------------------
+LABEL sealos.io.type="application"
+LABEL sealos.io.version="v1beta1"
+LABEL org.opencontainers.image.description="OpenEBS 4.6.2 with LVM LocalPV 1.10.1 for Sealos Cloud"
+
+# ---- 拷贝应用资源 -----------------------------------------------------------
+COPY charts ./charts
+COPY manifests ./manifests
+COPY values.yaml ./values.yaml
+COPY install.sh ./install.sh
+
+# 必须拷贝 registry 目录（sealos build 时自动生成的镜像仓库数据），
+# 否则集群内没有容器镜像可用
+COPY registry ./registry
+
+# ---- 启动命令 ---------------------------------------------------------------
+CMD ["bash install.sh"]

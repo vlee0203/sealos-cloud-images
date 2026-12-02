@@ -1,0 +1,27 @@
+dependencies:
+- name: openebs-crds
+  repository: ""
+  version: 4.6.2
+- name: loki
+  repository: https://grafana.github.io/helm-charts
+  version: 6.29.0
+- name: alloy
+  repository: https://grafana.github.io/helm-charts
+  version: 1.0.1
+- name: localpv-provisioner
+  repository: https://openebs.github.io/dynamic-localpv-provisioner
+  version: 4.6.0
+- name: zfs-localpv
+  repository: https://openebs.github.io/zfs-localpv
+  version: 2.11.2
+- name: lvm-localpv
+  repository: https://openebs.github.io/lvm-localpv
+  version: 1.10.1
+- name: rawfile-localpv
+  repository: https://openebs.github.io/rawfile-localpv
+  version: 0.15.3
+- name: mayastor
+  repository: https://openebs.github.io/mayastor-extensions
+  version: 2.12.2
+digest: sha256:37d3f80483e95ef4f365c50179f967df68503958322741ddd5502d7d70ced5ab
+generated: "2026-10-06T17:00:39.932549278Z"
