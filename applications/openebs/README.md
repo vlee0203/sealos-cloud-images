@@ -24,7 +24,7 @@ Sealos Cloud 的基础设施存储组件。使用 **OpenEBS 4.6.2** umbrella，
 | --- | --- |
 | `Kubefile` | 镜像构建文件 |
 | `charts/openebs/` | OpenEBS 4.6.2 umbrella chart（含全部依赖 chart） |
-| `values.yaml` | 只启用 LVM，关闭 zfs/rawfile/hostpath/mayastor/loki/alloy |
+| `charts/openebs.values.yaml` | 只启用 LVM，关闭 zfs/rawfile/hostpath/mayastor/loki/alloy；`sealos build` 也读这个文件 |
 | `manifests/openebs-lvmpv-sc.yaml` | 默认 thin LVM StorageClass |
 | `install.sh` | 运行期 CMD：建 namespace、helm upgrade --install、apply SC |
 | `images/shim/openebsImages` | 启用组件所需的 6 个镜像 |

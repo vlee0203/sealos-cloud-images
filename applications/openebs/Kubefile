@@ -15,7 +15,6 @@ LABEL org.opencontainers.image.description="OpenEBS 4.6.2 with LVM LocalPV 1.10.
 # ---- 拷贝应用资源 -----------------------------------------------------------
 COPY charts ./charts
 COPY manifests ./manifests
-COPY values.yaml ./values.yaml
 COPY install.sh ./install.sh
 
 # 必须拷贝 registry 目录（sealos build 时自动生成的镜像仓库数据），
