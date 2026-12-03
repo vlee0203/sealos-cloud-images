@@ -10,7 +10,7 @@ parameters:
   storage: "lvm"
   volgroup: "lvmvg"
   thinProvision: "yes"
-  fsType: "xfs"
+  fsType: "ext4"
   shared: "yes"
 mountOptions:
   - discard

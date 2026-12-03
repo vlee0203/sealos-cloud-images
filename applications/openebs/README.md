@@ -48,10 +48,13 @@ sealos run ghcr.io/vlee0203/sealos-cloud-images/openebs:v4.6.2
 
 前置条件：
 
-- 节点已安装 lvm2 utils，并加载 `dm-snapshot`；
+- 节点已安装 lvm2 utils；
 - 已提前建好 data VG（本方案为 `lvmvg`）；
 - LVM 节点已打 `openebs.io/lvmvg=lvmvg` 标签；
-- 存储后端准备好 thin pool。
+- 不需要手工建 thin pool，OpenEBS 在首个 thin PVC 时自动创建；
+- `dm-snapshot` 只有创建 thick 快照时才需要（SnapshotClass 带 `snapSize`，
+  或对 thick 卷做快照）；thin 卷的默认快照是 thin snapshot，只依赖
+  `dm_thin_pool`。
 
 ## values 的关键点
 
@@ -62,10 +65,9 @@ sealos run ghcr.io/vlee0203/sealos-cloud-images/openebs:v4.6.2
   `CSIStorageCapacity=0`；
 - `lvm-localpv.lvmNode.nodeSelector` 只选 `openebs.io/lvmvg=lvmvg`；
 - `lvm-localpv.lvmNode.tolerations` 为 blanket `operator: Exists`；
-- `lvm-localpv.lvmNode.defaultFormatOptions.xfs` 为 `-i nrext64=0`：
-  驱动镜像的 mkfs.xfs 6.14 默认开启 `nrext64`，而宿主机 kernel-lt
-  5.15 不支持该特性，不关掉会导致卷格式化成功但 mount 报
-  `wrong fs type, bad option, bad superblock`；
+- 文件系统使用 ext4：在线扩容由 `resize2fs` 按块设备执行，不依赖
+  mount path；XFS 的 `xfs_growfs` 在 LVM 的 `lvextend -r` 路径下会因
+  `/dev/<vg>/<lv>` 与 `/dev/mapper/...` 不一致而失败（#432）；
 - `lvm-localpv.lvmPlugin.allowedTopologies` 与 SC 的 `allowedTopologies` 一致；
 - `snapshotController.enabled=true`，KubeBlocks 备份依赖。
 

@@ -50,11 +50,6 @@ lvm-localpv:
       openebs.io/lvmvg: lvmvg
     tolerations:
       - operator: Exists
-    # 宿主机 kernel-lt 5.15 不支持 mkfs.xfs 6.14 默认开启的 nrext64，
-    # 该特性要到 5.19+ 才能挂载；不关掉会在 NodePublish 时 mount 报
-    # bad superblock。驱动只在卷首次格式化时使用这些选项。
-    defaultFormatOptions:
-      xfs: "-i nrext64=0"
   # KubeBlocks 备份/恢复依赖 snapshot-controller 与 VolumeSnapshot CRD。
   lvmController:
     snapshotController:
