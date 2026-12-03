@@ -14,4 +14,18 @@ helm upgrade --install "${RELEASE}" charts/openebs \
   -f charts/openebs.values.yaml \
   --wait --timeout 10m
 
-kubectl apply -f manifests/openebs-lvmpv-sc.yaml
+# StorageClass 的 parameters 不可原地修改（K8s 校验），升级时若 SC 定义
+# 变了（例如 xfs -> ext4），先删除再重建。已有 PV/PVC 不受影响。
+if ! sc_out="$(kubectl apply -f manifests/openebs-lvmpv-sc.yaml 2>&1)"; then
+  echo "${sc_out}"
+  case "${sc_out}" in
+    *"updates to parameters are forbidden"*)
+      echo "StorageClass parameters changed; recreating openebs-lvmpv"
+      kubectl delete storageclass openebs-lvmpv --ignore-not-found
+      kubectl apply -f manifests/openebs-lvmpv-sc.yaml
+      ;;
+    *)
+      exit 1
+      ;;
+  esac
+fi
