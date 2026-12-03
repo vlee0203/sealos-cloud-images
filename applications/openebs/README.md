@@ -62,6 +62,10 @@ sealos run ghcr.io/vlee0203/sealos-cloud-images/openebs:v4.6.2
   `CSIStorageCapacity=0`；
 - `lvm-localpv.lvmNode.nodeSelector` 只选 `openebs.io/lvmvg=lvmvg`；
 - `lvm-localpv.lvmNode.tolerations` 为 blanket `operator: Exists`；
+- `lvm-localpv.lvmNode.defaultFormatOptions.xfs` 为 `-i nrext64=0`：
+  驱动镜像的 mkfs.xfs 6.14 默认开启 `nrext64`，而宿主机 kernel-lt
+  5.15 不支持该特性，不关掉会导致卷格式化成功但 mount 报
+  `wrong fs type, bad option, bad superblock`；
 - `lvm-localpv.lvmPlugin.allowedTopologies` 与 SC 的 `allowedTopologies` 一致；
 - `snapshotController.enabled=true`，KubeBlocks 备份依赖。
 
